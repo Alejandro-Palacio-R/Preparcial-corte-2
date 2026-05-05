@@ -1,0 +1,46 @@
+services:
+  database:
+    image: postgres:17-alpine
+    container_name: finlink-db
+    environment:
+      POSTGRES_DB: finlink
+      POSTGRES_USER: finlink
+      POSTGRES_PASSWORD: finlink
+    ports:
+      - "5432:5432"
+    volumes:
+      - finlink_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finlink -d finlink"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: finlink-api
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      DATABASE_URL: "jdbc:postgresql://database:5432/finlink"
+      DATABASE_USERNAME: "finlink"
+      DATABASE_PASSWORD: "finlink"
+      JWT_SECRET: "finlink-development-secret-key-change-in-production-256"
+      CORS_ALLOWED_ORIGINS: "http://localhost:4200,http://localhost:8081"
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: finlink-web
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
+volumes:
+  finlink_postgres_data:

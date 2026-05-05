@@ -1,0 +1,55 @@
+<main class="auth-page">
+  <section class="brand">
+    <p>FinLink</p>
+    <h1>Open Banking para ver todas tus finanzas en un solo lugar</h1>
+    <div class="brand-grid">
+      <div>
+        <strong>+2</strong>
+        <span>instituciones conectadas</span>
+      </div>
+      <div>
+        <strong>JWT</strong>
+        <span>sesion segura</span>
+      </div>
+      <div>
+        <strong>API</strong>
+        <span>agregacion financiera</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel auth-card">
+    <div class="tabs" role="tablist">
+      <button type="button" [class.active]="mode() === 'login'" (click)="switchMode('login')">Ingresar</button>
+      <button type="button" [class.active]="mode() === 'register'" (click)="switchMode('register')">Registro</button>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      @if (mode() === 'register') {
+        <label class="field">
+          <span>Nombre completo</span>
+          <input formControlName="fullName" autocomplete="name">
+        </label>
+      }
+
+      <label class="field">
+        <span>Correo</span>
+        <input formControlName="email" type="email" autocomplete="email">
+      </label>
+
+      <label class="field">
+        <span>Clave</span>
+        <input
+          formControlName="password"
+          type="password"
+          [autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+        >
+      </label>
+
+      <p class="error">{{ error() }}</p>
+      <button class="btn" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Procesando...' : mode() === 'login' ? 'Entrar' : 'Crear cuenta' }}
+      </button>
+    </form>
+  </section>
+</main>

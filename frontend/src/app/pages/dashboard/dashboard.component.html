@@ -1,0 +1,171 @@
+<main class="dashboard">
+  <header class="topbar">
+    <div>
+      <p>FinLink</p>
+      <h1>Agregacion financiera</h1>
+    </div>
+    <div class="user">
+      <span>{{ auth.session()?.fullName }}</span>
+      <button class="btn primary" type="button" (click)="openBankModal()">Agregar banco</button>
+      <button class="btn secondary" type="button" (click)="logout()">Salir</button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <section class="panel state">Cargando informacion financiera...</section>
+  } @else if (error()) {
+    <section class="panel state error">{{ error() }}</section>
+  } @else {
+    @let data = summary();
+    @let insight = insights();
+
+    @if (data && insight) {
+      <section class="metrics">
+        <article class="panel metric">
+          <span>Balance consolidado</span>
+          <strong>{{ data.totalBalance | currency:'COP':'symbol-narrow':'1.0-0' }}</strong>
+        </article>
+        <article class="panel metric">
+          <span>Ingresos del periodo</span>
+          <strong>{{ data.monthlyIncome | currency:'COP':'symbol-narrow':'1.0-0' }}</strong>
+        </article>
+        <article class="panel metric">
+          <span>Gastos del periodo</span>
+          <strong>{{ data.monthlyExpenses | currency:'COP':'symbol-narrow':'1.0-0' }}</strong>
+        </article>
+        <article class="panel metric">
+          <span>Riesgo financiero</span>
+          <strong>{{ insight.riskLevel }}</strong>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel section">
+          <div class="section-title">
+            <h2>Cuentas conectadas</h2>
+            <span>{{ data.connections.length }} bancos</span>
+          </div>
+          <div class="account-list">
+            @for (account of data.accounts; track account.id) {
+              <div class="account-row">
+                <div>
+                  <strong>{{ account.name }}</strong>
+                  <span>{{ account.institution }} - {{ account.type }}</span>
+                </div>
+                <div class="account-actions">
+                  <b>{{ account.balance | currency:account.currency:'symbol-narrow':'1.0-0' }}</b>
+                  <button
+                    class="btn danger"
+                    type="button"
+                    [disabled]="removingConnectionId() === account.connectionId"
+                    (click)="removeBank(account.connectionId)"
+                  >
+                    {{ removingConnectionId() === account.connectionId ? 'Quitando...' : 'Quitar' }}
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <div class="empty-row">No tienes bancos conectados.</div>
+            }
+          </div>
+        </article>
+
+        <article class="panel section">
+          <div class="section-title">
+            <h2>Insights</h2>
+            <span>{{ insight.savingsRate | number:'1.0-2' }}% ahorro</span>
+          </div>
+          <ul class="recommendations">
+            @for (item of insight.recommendations; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </article>
+      </section>
+
+      <section class="content-grid lower">
+        <article class="panel section">
+          <div class="section-title">
+            <h2>Ultimos movimientos</h2>
+            <span>Open Banking API</span>
+          </div>
+          <div class="transactions">
+            @for (tx of data.latestTransactions; track tx.id) {
+              <div class="transaction-row">
+                <div>
+                  <strong>{{ tx.description }}</strong>
+                  <span>{{ tx.institutionName }} - {{ tx.accountName }} - {{ tx.category }} - {{ tx.occurredAt | date:'mediumDate' }}</span>
+                </div>
+                <b [class.positive]="tx.amount > 0">{{ tx.amount | currency:'COP':'symbol-narrow':'1.0-0' }}</b>
+              </div>
+            } @empty {
+              <div class="empty-row">Agrega un banco para ver movimientos.</div>
+            }
+          </div>
+        </article>
+
+        <article class="panel section">
+          <div class="section-title">
+            <h2>Gasto por categoria</h2>
+            <span>{{ insight.availableCash | currency:'COP':'symbol-narrow':'1.0-0' }} disponible</span>
+          </div>
+          <div class="category-list">
+            @for (item of insight.spendingByCategory | keyvalue; track item.key) {
+              <div class="category-row">
+                <span>{{ item.key }}</span>
+                <strong>{{ item.value | currency:'COP':'symbol-narrow':'1.0-0' }}</strong>
+              </div>
+            } @empty {
+              <div class="empty-row">Sin gastos registrados.</div>
+            }
+          </div>
+        </article>
+      </section>
+    }
+  }
+
+  @if (showBankModal()) {
+    <div class="modal-backdrop" role="presentation" (click)="closeBankModal()">
+      <section class="modal panel" role="dialog" aria-modal="true" aria-labelledby="add-bank-title" (click)="$event.stopPropagation()">
+        <div class="section-title">
+          <h2 id="add-bank-title">Agregar banco</h2>
+          <button class="icon-btn" type="button" aria-label="Cerrar" (click)="closeBankModal()">x</button>
+        </div>
+
+        <form class="bank-form" (ngSubmit)="addBank()">
+          <label>
+            Banco
+            <select name="bank" [(ngModel)]="selectedBank">
+              @for (bank of banks; track bank) {
+                <option [value]="bank">{{ bank }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Llave
+            <input
+              name="accessKey"
+              type="text"
+              autocomplete="off"
+              [(ngModel)]="bankKey"
+              pattern="[A-Za-z0-9]+"
+              required
+            >
+          </label>
+
+          @if (bankError()) {
+            <p class="form-error">{{ bankError() }}</p>
+          }
+
+          <div class="modal-actions">
+            <button class="btn secondary" type="button" (click)="closeBankModal()">Cancelar</button>
+            <button class="btn primary" type="submit" [disabled]="savingBank()">
+              {{ savingBank() ? 'Agregando...' : 'Agregar' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</main>
